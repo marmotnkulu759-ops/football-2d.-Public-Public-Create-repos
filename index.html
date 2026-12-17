@@ -1,0 +1,174 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Football 2D</title>
+<style>
+body {
+  margin: 0;
+  background: #14251b;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+h2 { margin: 12px; }
+#score { font-size: 25px; margin: 10px; }
+canvas {
+  width: 96%;
+  max-width: 700px;
+  background: #258b43;
+  border: 3px solid white;
+  border-radius: 8px;
+  touch-action: none;
+}
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 15px;
+  flex-wrap: wrap;
+}
+button {
+  background: #1769d2;
+  color: white;
+  border: 0;
+  border-radius: 12px;
+  padding: 16px 22px;
+  font-size: 19px;
+}
+#shoot { background: #d83232; }
+</style>
+</head>
+<body>
+<h2>⚽ FOOTBALL 2D</h2>
+<div id="score">BLEU 0 - 0 ROUGE | 90</div>
+<canvas id="game" width="700" height="420"></canvas>
+
+<div class="controls">
+<button id="up">⬆️</button>
+<button id="left">⬅️</button>
+<button id="down">⬇️</button>
+<button id="right">➡️</button>
+<button id="shoot">TIR ⚽</button>
+</div>
+<button onclick="restart()">RECOMMENCER</button>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+let blue = {x:180,y:210};
+let red = {x:520,y:210};
+let ball = {x:350,y:210,vx:0,vy:0};
+let scoreB=0, scoreR=0, time=90;
+let keys={};
+let playing=true;
+
+function control(id,key) {
+  const b=document.getElementById(id);
+  b.onpointerdown=e=>{e.preventDefault();keys[key]=true;};
+  b.onpointerup=()=>keys[key]=false;
+  b.onpointerleave=()=>keys[key]=false;
+  b.onpointercancel=()=>keys[key]=false;
+}
+control("up","up");
+control("down","down");
+control("left","left");
+control("right","right");
+
+document.getElementById("shoot").onclick=()=>{
+  let dx=ball.x-blue.x, dy=ball.y-blue.y;
+  let d=Math.hypot(dx,dy);
+  if(d<65){
+    ball.vx=dx/(d||1)*9;
+    ball.vy=dy/(d||1)*9;
+  }
+};
+
+function drawPlayer(p,color){
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,17,0,Math.PI*2);
+  ctx.fill();
+  ctx.fillStyle="white";
+  ctx.font="bold 13px Arial";
+  ctx.textAlign="center";
+  ctx.fillText(color==="blue"?"10":"9",p.x,p.y+5);
+}
+function draw(){
+  ctx.clearRect(0,0,700,420);
+  ctx.fillStyle="#258b43";
+  ctx.fillRect(0,0,700,420);
+  ctx.strokeStyle="white";
+  ctx.lineWidth=3;
+  ctx.strokeRect(8,8,684,404);
+  ctx.beginPath();
+  ctx.moveTo(350,8);ctx.lineTo(350,412);
+  ctx.stroke();
+  ctx.beginPath();ctx.arc(350,210,65,0,Math.PI*2);ctx.stroke();
+  ctx.strokeRect(8,130,75,160);
+  ctx.strokeRect(617,130,75,160);
+  ctx.fillStyle="white";
+  ctx.fillRect(0,165,8,90);
+  ctx.fillRect(692,165,8,90);
+
+  drawPlayer(blue,"blue");
+  drawPlayer(red,"red");
+
+  ctx.fillStyle="white";
+  ctx.beginPath();ctx.arc(ball.x,ball.y,9,0,Math.PI*2);ctx.fill();
+}
+function update(){
+ if(!playing)return;
+ if(keys.up)blue.y-=3;
+ if(keys.down)blue.y+=3;
+ if(keys.left)blue.x-=3;
+ if(keys.right)blue.x+=3;
+ blue.x=Math.max(25,Math.min(675,blue.x));
+ blue.y=Math.max(25,Math.min(395,blue.y));
+
+ let dx=blue.x-ball.x,dy=blue.y-ball.y;
+ if(Math.hypot(dx,dy)<27){
+   ball.vx=-dx*.15;
+   ball.vy=-dy*.15;
+ }
+ let rx=ball.x-red.x, ry=ball.y-red.y;
+ if(Math.hypot(rx,ry)<30){
+   ball.vx=rx*.18;
+   ball.vy=ry*.18;
+ }
+ red.x+=(ball.x+25-red.x)*.012;
+ red.y+=(ball.y-red.y)*.012;
+
+ ball.x+=ball.vx;
+ ball.y+=ball.vy;
+ ball.vx*=.985;
+ ball.vy*=.985;
+ if(ball.y<18||ball.y>402)ball.vy*=-1;
+ if(ball.x<5&&ball.y>165&&ball.y<255){
+   scoreR++;resetBall();
+ }
+ if(ball.x>695&&ball.y>165&&ball.y<255){
+   scoreB++;resetBall();
+ }
+ if(ball.x<15||ball.x>685)ball.vx*=-1;
+ document.getElementById("score").textContent=
+ "BLEU "+scoreB+" - "+scoreR+" ROUGE | "+time;
+}
+function resetBall(){
+ ball.x=350;ball.y=210;ball.vx=0;ball.vy=0;
+ blue.x=180;blue.y=210;red.x=520;red.y=210;
+}
+function restart(){
+ scoreB=0;scoreR=0;time=90;playing=true;resetBall();
+}
+setInterval(()=>{
+ if(playing&&time>0)time--;
+ if(time===0)playing=false;
+},1000);
+function loop(){update();draw();requestAnimationFrame(loop);}
+loop();
+</script>
+</body>
+</html>
